@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nova Science Hub — Genius of the Week</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #070B16;
+    --card: #11172A;
+    --border: #1E2740;
+    --text: #F2F0EA;
+    --text-dim: #9CA6BD;
+    --text-mute: #5B6478;
+    --gold: #E8B339;
+    --orange: #FF6B35;
+    --green: #4ADE80;
+    --red: #FB7185;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--text); }
+  button, input { font-family: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #root { min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; position: relative; overflow: hidden; }
+  .bg-base { position: fixed; inset: 0; background: linear-gradient(180deg, #0B1120 0%, #0E1426 45%, #1A1208 100%); pointer-events: none; z-index: 0; }
+  .bg-glow-top { position: fixed; top: -15%; left: 50%; transform: translateX(-50%); width: 700px; height: 500px; background: radial-gradient(circle, rgba(232,179,57,0.16) 0%, rgba(232,179,57,0) 70%); pointer-events: none; z-index: 0; }
+  .bg-glow-bottom { position: fixed; bottom: -20%; left: 10%; width: 600px; height: 500px; background: radial-gradient(circle, rgba(255,107,53,0.14) 0%, rgba(255,107,53,0) 70%); pointer-events: none; z-index: 0; }
+  .bg-ring1 { position: fixed; top: 8%; right: -12%; width: 380px; height: 380px; border-radius: 50%; border: 1px solid rgba(232,179,57,0.14); pointer-events: none; z-index: 0; }
+  .bg-ring2 { position: fixed; bottom: 5%; right: -18%; width: 520px; height: 520px; border-radius: 50%; border: 1px solid rgba(255,107,53,0.1); pointer-events: none; z-index: 0; }
+  .bg-stars {
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, rgba(255,255,255,0.5) 50%, transparent 50%),
+      radial-gradient(1.5px 1.5px at 70% 15%, rgba(255,255,255,0.4) 50%, transparent 50%),
+      radial-gradient(1px 1px at 85% 60%, rgba(255,255,255,0.35) 50%, transparent 50%),
+      radial-gradient(1.5px 1.5px at 35% 75%, rgba(255,255,255,0.4) 50%, transparent 50%),
+      radial-gradient(1px 1px at 55% 45%, rgba(255,255,255,0.3) 50%, transparent 50%),
+      radial-gradient(1.5px 1.5px at 10% 90%, rgba(255,255,255,0.35) 50%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .container { width: 100%; max-width: 460px; position: relative; z-index: 1; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 0 4px; }
+  .header-left { display: flex; align-items: center; gap: 7px; background: transparent; border: none; cursor: pointer; padding: 4px; }
+  .header-title { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--text); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 32px 26px; }
+  .eyebrow { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: var(--orange); margin-bottom: 10px; }
+  .title { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; color: var(--text); margin: 0 0 10px 0; line-height: 1.15; }
+  .subtitle { font-size: 14.5px; color: var(--text-dim); line-height: 1.5; margin: 0 0 26px 0; }
+
+  .input { width: 100%; background: #0B1120; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font-size: 16px; color: var(--text); margin-bottom: 16px; outline: none; }
+  .pin-input { text-align: center; letter-spacing: 0.3em; font-size: 20px; }
+  .pin-input.error { border-color: var(--red); }
+
+  .primary-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--gold); color: #0B1120; border: none; border-radius: 12px; padding: 14px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .secondary-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font-size: 14.5px; font-weight: 600; cursor: pointer; flex: 1; }
+
+  .progress-track { width: 100%; height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--gold)); border-radius: 4px; transition: width 0.4s ease; }
+  .q-meta { font-family: 'Space Grotesk', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; color: var(--text-mute); margin-bottom: 10px; }
+  .q-text { font-size: 19px; font-weight: 600; color: var(--text); line-height: 1.4; margin: 0 0 24px 0; }
+
+  .options-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; font-size: 14.5px; background: #161D2E; color: var(--text); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+  .option-btn.selected { background: rgba(232,179,57,0.12); border-color: var(--gold); color: var(--gold); }
+  .option-letter { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; width: 22px; height: 22px; min-width: 22px; border-radius: 6px; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; color: inherit; }
+  .option-btn.selected .option-letter { background: rgba(232,179,57,0.2); }
+  .option-text { flex: 1; }
+
+  .jump-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 22px; margin-bottom: 18px; }
+  .jump-dot { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); font-family: 'Space Grotesk', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #161D2E; color: var(--text-mute); }
+  .jump-dot.answered { background: #2F3B57; color: var(--text); }
+  .jump-dot.current { background: var(--gold); color: #0B1120; border-color: var(--gold); }
+
+  .nav-row { display: flex; gap: 10px; }
+
+  .review-divider { height: 1px; background: var(--border); margin: 28px 0 24px 0; }
+  .review-list { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .review-item { background: #0B1120; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .review-q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .review-q-num { font-family: 'Space Grotesk', sans-serif; font-size: 11.5px; font-weight: 700; color: var(--text-mute); letter-spacing: 0.05em; }
+  .review-badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 8px; letter-spacing: 0.03em; }
+  .review-badge.correct { color: var(--green); background: rgba(74,222,128,0.12); }
+  .review-badge.incorrect { color: var(--red); background: rgba(251,113,133,0.12); }
+  .review-q-text { font-size: 13.5px; color: var(--text); line-height: 1.45; margin-bottom: 10px; }
+  .review-answer-row { display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; margin-bottom: 4px; }
+  .review-answer-row .value { font-weight: 600; }
+  .review-answer-row .value.correct { color: var(--green); }
+  .review-answer-row .value.incorrect { color: var(--red); }
+  .review-label { color: var(--text-mute); font-size: 11.5px; }
+
+  .result-badge-wrap { display: flex; justify-content: center; margin-bottom: 18px; }
+  .result-badge { width: 64px; height: 64px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; background: #0B1120; }
+  .result-name { text-align: center; font-size: 14px; color: var(--text-dim); margin-bottom: 4px; }
+  .result-score { text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 700; color: var(--text); line-height: 1; }
+  .result-score-total { font-size: 24px; color: var(--text-mute); font-weight: 600; }
+  .result-pct { text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; color: var(--text-dim); margin-top: 2px; }
+  .result-remark { font-size: 13.5px; line-height: 1.55; color: var(--text-dim); text-align: center; margin: 0 0 22px 0; }
+  .result-rank { text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; margin-top: 6px; margin-bottom: 12px; }
+  .save-warning { text-align: center; font-size: 12.5px; color: var(--red); margin-bottom: 16px; }
+  .result-actions { display: flex; gap: 10px; }
+
+  .board-header-row { display: flex; justify-content: space-between; align-items: center; }
+  .refresh-btn { display: flex; align-items: center; gap: 5px; background: transparent; border: none; color: var(--text-mute); font-size: 12px; cursor: pointer; }
+  .board-empty { text-align: center; color: var(--text-mute); font-size: 14px; padding: 30px 0; }
+  .board-list { display: flex; flex-direction: column; gap: 2px; }
+  .board-row { display: flex; align-items: center; gap: 14px; padding: 11px 4px; border-bottom: 1px solid #1A2236; }
+  .board-rank { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; width: 22px; }
+  .board-row-name { flex: 1; color: var(--text); font-size: 14.5px; font-weight: 500; }
+  .board-row-score { font-family: 'Space Grotesk', sans-serif; color: var(--gold); font-weight: 700; font-size: 14.5px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// SUPABASE CONFIG
+// ─────────────────────────────────────────────────────────
+const SUPABASE_URL = "https://xhakhtfnscienexlryua.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W1QIS6cF4SbH5CwQKK7vXA_yIYx2LSM";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+// ─────────────────────────────────────────────────────────
+// EDIT THIS ARRAY TO CHANGE THE QUIZ QUESTIONS
+// ─────────────────────────────────────────────────────────
+const QUESTIONS = [
+  { text: "Who discovered penicillin?", options: ["Isaac Newton", "Alexander Fleming", "Marie Curie", "Louis Pasteur"], correct: 1 },
+  { text: "How was penicillin first discovered?", options: ["By radiation experiment", "By plant extraction", "By chemical synthesis in a lab", "By accidental mold contamination"], correct: 3 },
+  { text: "Penicillin is mainly used to treat:", options: ["Bacterial infections", "Heart diseases", "Genetic disorders", "Viral infections"], correct: 0 },
+  { text: "The scientist who formulated the law of gravity is:", options: ["Newton", "Galileo", "Einstein", "Tesla"], correct: 0 },
+  { text: "Isaac Newton is also known for discovering:", options: ["Laws of motion", "Radio waves", "DNA", "Electricity"], correct: 0 },
+  { text: "The first law of Newton is also called:", options: ["Law of force", "Law of momentum", "Law of energy", "Law of inertia"], correct: 3 },
+  { text: "Lightning is caused by:", options: ["Heat transfer", "Static electricity discharge", "Sound waves", "Magnetic fields"], correct: 1 },
+  { text: "Thunder is produced when:", options: ["Air rapidly expands due to lightning", "Wind changes direction", "Clouds collide", "Rain falls"], correct: 0 },
+  { text: "The internet mainly works through:", options: ["Smoke signals", "Paper transmission", "Wired and wireless signals", "Gravity waves"], correct: 2 },
+  { text: "Which planet has the most complex ring system?", options: ["Earth", "Mercury", "Mars", "Saturn"], correct: 3 },
+  { text: "The Sun is mainly made of:", options: ["Nitrogen", "Hydrogen and helium", "Carbon dioxide", "Oxygen"], correct: 1 },
+  { text: "Which part of the atom has a negative charge?", options: ["Nucleus", "Electron", "Neutron", "Proton"], correct: 1 },
+  { text: "I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?", options: ["Sound", "Shadow", "Echo", "Light"], correct: 2 },
+  { text: "The more you take from me, the bigger I become. What am I?", options: ["Shadow", "Water", "Fire", "Hole"], correct: 3 },
+  { text: "I travel around the world while staying in one corner. What am I?", options: ["Stamp", "Shadow", "Wind", "Light"], correct: 0 },
+  { text: "I move without legs, I cry without eyes, and wherever I go, darkness follows me. What am I?", options: ["Shadow", "River", "Wind", "Cloud"], correct: 0 },
+  { text: "I can be seen once in a minute, twice in a moment, but never in a thousand years. What am I?", options: ["Letter M", "Light", "Shadow", "Time"], correct: 0 },
+  { text: "A number becomes 12 when multiplied by 3 and becomes 28 when multiplied by 7. What is the number?", options: ["2", "8", "4", "6"], correct: 2 },
+  { text: "I am not alive, but I grow. I don't have lungs, but I need air. I don't have a mouth, but water kills me. What am I?", options: ["Cloud", "Smoke", "Fire", "Plant"], correct: 2 },
+  { text: "A farmer has 17 sheep. All but 9 die. How many are left?", options: ["8", "9", "17", "0"], correct: 1 },
+];
+
+const ADMIN_PIN = "0610";
+const TOTAL = QUESTIONS.length;
+
+const ICONS = {
+  flame: (size = 18, color = 'currentColor') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><path d="M12 2c.8 2.6-2.4 4-2.4 7.2a2.4 2.4 0 0 0 4.8 0c0-1-.6-1.8-.6-2.6 1.8.9 2.7 2.8 2.7 4.6a4.5 4.5 0 0 1-9 0C7.5 7 10 5.5 12 2z"/></svg>`,
+  chevronRight: (size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>`,
+  chevronLeft: (size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>`,
+  rotateCcw: (size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>`,
+  users: (size = 13) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><circle cx="17" cy="9" r="2.3"/><path d="M15.5 14.3c2 .6 3.2 2 3.5 3.7"/></svg>`,
+  crown: (size = 28, color = 'currentColor') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><path d="M3 8l4.5 3.2L12 4l4.5 7.2L21 8l-2 9H5L3 8z"/></svg>`,
+  lock: (size = 24, color = 'currentColor') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+};
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function getRank(score) {
+  if (score >= 18) return { label: "Outstanding", color: "#E8B339", remark: "Outstanding work. You demonstrate excellent understanding, sharp thinking, and strong confidence in science. You are performing at a very high level\u2014keep exploring beyond the classroom." };
+  if (score >= 15) return { label: "Great work", color: "#4ADE80", remark: "Great work. You show strong understanding and good reasoning skills. You are very close to top performance\u2014keep pushing and refining your thinking." };
+  if (score >= 10) return { label: "Well done", color: "#60A5FA", remark: "Well done. You have a good grasp of the basics and are improving steadily. Keep practicing and you will become much stronger in problem-solving and reasoning." };
+  if (score >= 6) return { label: "Nice effort", color: "#FF6B35", remark: "Nice effort. You are learning and building your understanding step by step. Keep practicing regularly, and things will become clearer and easier." };
+  return { label: "Keep going", color: "#9CA3AF", remark: "You are on the right learning path. Every expert once started here\u2014focus on understanding, ask questions, and keep practicing. Improvement is ahead with consistency." };
+}
+
+// ─────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────
+const state = {
+  screen: "name", // name | quiz | result | pin | leaderboard
+  playerName: "",
+  qIndex: 0,
+  answers: Array(TOTAL).fill(null),
+  score: 0,
+  leaderboard: [],
+  loadingBoard: false,
+  saveError: false,
+  pinInput: "",
+  pinError: false,
+  returnScreen: "name",
+};
+
+// ─────────────────────────────────────────────────────────
+// ACTIONS
+// ─────────────────────────────────────────────────────────
+function startQuiz() {
+  if (!state.playerName.trim()) return;
+  state.qIndex = 0;
+  state.answers = Array(TOTAL).fill(null);
+  state.screen = "quiz";
+  renderApp();
+}
+
+function selectAnswer(idx) {
+  state.answers[state.qIndex] = idx;
+  renderApp();
+}
+
+function goNext() { if (state.qIndex + 1 < TOTAL) { state.qIndex++; renderApp(); } }
+function goPrev() { if (state.qIndex > 0) { state.qIndex--; renderApp(); } }
+function goToQuestion(i) { state.qIndex = i; renderApp(); }
+
+async function submitQuiz() {
+  let finalScore = 0;
+  state.answers.forEach((a, i) => { if (a === QUESTIONS[i].correct) finalScore++; });
+  state.score = finalScore;
+  state.saveError = false;
+  state.screen = "result";
+  renderApp();
+
+  try {
+    const { error } = await sb.from("quiz_scores").insert([
+      { name: state.playerName.trim(), score: finalScore, total: TOTAL }
+    ]);
+    if (error) throw error;
+  } catch (e) {
+    state.saveError = true;
+    if (state.screen === "result") renderApp();
+  }
+}
+
+function playAgain() {
+  state.playerName = "";
+  state.screen = "name";
+  renderApp();
+}
+
+function openPinPrompt(fromScreen) {
+  state.returnScreen = fromScreen;
+  state.pinInput = "";
+  state.pinError = false;
+  state.screen = "pin";
+  renderApp();
+}
+
+function submitPin() {
+  if (state.pinInput === ADMIN_PIN) {
+    state.pinError = false;
+    state.screen = "leaderboard";
+    renderApp();
+    loadLeaderboard();
+  } else {
+    state.pinError = true;
+    state.pinInput = "";
+    renderApp();
+  }
+}
+
+async function loadLeaderboard() {
+  state.loadingBoard = true;
+  if (state.screen === "leaderboard") renderApp();
+  try {
+    const { data, error } = await sb
+      .from("quiz_scores")
+      .select("name,score,total")
+      .order("score", { ascending: false })
+      .order("name", { ascending: true })
+      .limit(200);
+    if (error) throw error;
+    state.leaderboard = data || [];
+  } catch (e) {
+    state.leaderboard = [];
+  } finally {
+    state.loadingBoard = false;
+    if (state.screen === "leaderboard") renderApp();
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────────────────
+function renderHeader() {
+  return `
+    <div class="header">
+      <button class="header-left" id="logo-btn" aria-label="Nova Science Hub">
+        ${ICONS.flame(18, '#FF6B35')}
+        <span class="header-title">NOVA SCIENCE HUB</span>
+      </button>
+    </div>`;
+}
+
+function renderNameScreen() {
+  return `
+    <div class="card">
+      <div class="eyebrow">SCIENCE QUIZ SATURDAY</div>
+      <h1 class="title">Genius of the Week</h1>
+      <p class="subtitle">${TOTAL} questions. Answer fast, answer sharp. Top score gets crowned.</p>
+      <input class="input" id="name-input" placeholder="Enter your name" maxlength="24" value="${escapeHtml(state.playerName)}" />
+      <button class="primary-btn" id="start-btn" ${!state.playerName.trim() ? "disabled" : ""}>
+        Start quiz ${ICONS.chevronRight(18)}
+      </button>
+    </div>`;
+}
+
+function renderQuizScreen() {
+  const q = QUESTIONS[state.qIndex];
+  const letters = ["A", "B", "C", "D"];
+  const answeredCount = state.answers.filter(a => a !== null).length;
+  const isFirst = state.qIndex === 0;
+  const isLast = state.qIndex === TOTAL - 1;
+
+  const optionsHtml = q.options.map((opt, idx) => {
+    const isChosen = idx === state.answers[state.qIndex];
+    return `
+      <button class="option-btn${isChosen ? " selected" : ""}" data-idx="${idx}">
+        <span class="option-letter">${letters[idx]}</span>
+        <span class="option-text">${escapeHtml(opt)}</span>
+      </button>`;
+  }).join("");
+
+  const jumpHtml = state.answers.map((a, i) => {
+    let cls = "";
+    if (i === state.qIndex) cls = "current";
+    else if (a !== null) cls = "answered";
+    return `<button class="jump-dot ${cls}" data-idx="${i}">${i + 1}</button>`;
+  }).join("");
+
+  return `
+    <div class="card">
+      <div class="progress-track"><div class="progress-fill" style="width:${(answeredCount / TOTAL) * 100}%"></div></div>
+      <div class="q-meta">QUESTION ${state.qIndex + 1} / ${TOTAL} &nbsp;&middot;&nbsp; ${answeredCount} answered</div>
+      <h2 class="q-text">${escapeHtml(q.text)}</h2>
+      <div class="options-wrap">${optionsHtml}</div>
+      <div class="jump-strip">${jumpHtml}</div>
+      <div class="nav-row">
+        <button class="secondary-btn" id="prev-btn" ${isFirst ? "disabled" : ""}>${ICONS.chevronLeft(16)} Previous</button>
+        ${isLast
+          ? `<button class="primary-btn" id="submit-btn" style="flex:1">Submit quiz</button>`
+          : `<button class="primary-btn" id="next-btn" style="flex:1">Next ${ICONS.chevronRight(16)}</button>`}
+      </div>
+    </div>`;
+}
+
+function renderResultScreen() {
+  const rank = getRank(state.score);
+  const pct = Math.round((state.score / TOTAL) * 100);
+  const letters = ["A", "B", "C", "D"];
+
+  const reviewHtml = QUESTIONS.map((question, i) => {
+    const userAnswer = state.answers[i];
+    const isCorrect = userAnswer === question.correct;
+    return `
+      <div class="review-item">
+        <div class="review-q-head">
+          <span class="review-q-num">Q${i + 1}</span>
+          <span class="review-badge ${isCorrect ? "correct" : "incorrect"}">${isCorrect ? "Correct" : "Incorrect"}</span>
+        </div>
+        <div class="review-q-text">${escapeHtml(question.text)}</div>
+        <div class="review-answer-row">
+          <span class="review-label">Your answer:</span>
+          <span class="value ${isCorrect ? "correct" : "incorrect"}">${userAnswer !== null ? `${letters[userAnswer]}. ${escapeHtml(question.options[userAnswer])}` : "Not answered"}</span>
+        </div>
+        ${!isCorrect ? `
+        <div class="review-answer-row">
+          <span class="review-label">Correct answer:</span>
+          <span class="value correct">${letters[question.correct]}. ${escapeHtml(question.options[question.correct])}</span>
+        </div>` : ""}
+      </div>`;
+  }).join("");
+
+  return `
+    <div class="card">
+      <div class="result-badge-wrap">
+        <div class="result-badge" style="border-color:${rank.color}; box-shadow:0 0 32px ${rank.color}33;">
+          ${ICONS.crown(28, rank.color)}
+        </div>
+      </div>
+      <div class="result-name">${escapeHtml(state.playerName)}</div>
+      <div class="result-score">${state.score}<span class="result-score-total">/${TOTAL}</span></div>
+      <div class="result-pct">${pct}%</div>
+      <div class="result-rank" style="color:${rank.color}">${rank.label}</div>
+      <p class="result-remark">${rank.remark}</p>
+      ${state.saveError ? `<div class="save-warning">Score wasn't saved — connection issue.</div>` : ""}
+      <div class="result-actions">
+        <button class="primary-btn" id="again-btn" style="flex:1">${ICONS.rotateCcw(16)} Play again</button>
+      </div>
+      <div class="review-divider"></div>
+      <div class="eyebrow">ANSWER REVIEW</div>
+      <div class="review-list">${reviewHtml}</div>
+    </div>`;
+}
+
+function renderPinScreen() {
+  return `
+    <div class="card">
+      <div class="result-badge-wrap">
+        <div class="result-badge" style="border-color:#2A3349;">${ICONS.lock(24, "#9CA6BD")}</div>
+      </div>
+      <div class="eyebrow" style="text-align:center">ADMIN ACCESS</div>
+      <h2 class="title" style="font-size:22px;text-align:center;margin-bottom:20px;">Enter PIN</h2>
+      <input class="input pin-input ${state.pinError ? "error" : ""}" id="pin-input" type="password" inputmode="numeric" placeholder="••••" maxlength="8" value="${escapeHtml(state.pinInput)}" autocomplete="off" />
+      ${state.pinError ? `<div style="color:#FB7185;font-size:12.5px;text-align:center;margin-bottom:14px;">Incorrect PIN</div>` : ""}
+      <div class="result-actions">
+        <button class="secondary-btn" id="pin-cancel-btn">Cancel</button>
+        <button class="primary-btn" id="pin-submit-btn" ${!state.pinInput ? "disabled" : ""}>Unlock</button>
+      </div>
+    </div>`;
+}
+
+function renderLeaderboardScreen() {
+  let bodyHtml;
+  if (state.loadingBoard) {
+    bodyHtml = `<div class="board-empty">Loading scores…</div>`;
+  } else if (state.leaderboard.length === 0) {
+    bodyHtml = `<div class="board-empty">No scores yet. Be the first to play.</div>`;
+  } else {
+    const rows = state.leaderboard.slice(0, 20).map((entry, idx) => {
+      const color = idx === 0 ? "#E8B339" : idx === 1 ? "#C0C6D4" : idx === 2 ? "#FF6B35" : "#5B6478";
+      return `
+        <div class="board-row">
+          <span class="board-rank" style="color:${color}">${idx + 1}</span>
+          <span class="board-row-name">${escapeHtml(entry.name)}</span>
+          <span class="board-row-score">${entry.score}/${entry.total}</span>
+        </div>`;
+    }).join("");
+    bodyHtml = `<div class="board-list">${rows}</div>`;
+  }
+
+  return `
+    <div class="card">
+      <div class="board-header-row">
+        <div class="eyebrow">THIS WEEK'S RANKINGS</div>
+        <button class="refresh-btn" id="refresh-btn">${ICONS.users(13)} Refresh</button>
+      </div>
+      <h2 class="title" style="font-size:24px;margin-bottom:18px;">Leaderboard</h2>
+      ${bodyHtml}
+      <button class="secondary-btn" id="board-back-btn" style="margin-top:20px;width:100%;">Back to start</button>
+    </div>`;
+}
+
+function renderScreen() {
+  switch (state.screen) {
+    case "name": return renderNameScreen();
+    case "quiz": return renderQuizScreen();
+    case "result": return renderResultScreen();
+    case "pin": return renderPinScreen();
+    case "leaderboard": return renderLeaderboardScreen();
+    default: return "";
+  }
+}
+
+function renderApp() {
+  document.getElementById("root").innerHTML = `
+    <div class="bg-base"></div>
+    <div class="bg-glow-top"></div>
+    <div class="bg-glow-bottom"></div>
+    <div class="bg-ring1"></div>
+    <div class="bg-ring2"></div>
+    <div class="bg-stars"></div>
+    <div class="container">
+      ${renderHeader()}
+      ${renderScreen()}
+    </div>
+  `;
+  bindEvents();
+}
+
+// ─────────────────────────────────────────────────────────
+// EVENTS
+// ─────────────────────────────────────────────────────────
+function bindEvents() {
+  const logoBtn = document.getElementById("logo-btn");
+  if (logoBtn) logoBtn.addEventListener("click", () => openPinPrompt(state.screen));
+
+  // Name screen
+  const nameInput = document.getElementById("name-input");
+  if (nameInput) {
+    nameInput.addEventListener("input", e => {
+      state.playerName = e.target.value;
+      document.getElementById("start-btn").disabled = !state.playerName.trim();
+    });
+    nameInput.addEventListener("keydown", e => { if (e.key === "Enter") startQuiz(); });
+  }
+  const startBtn = document.getElementById("start-btn");
+  if (startBtn) startBtn.addEventListener("click", startQuiz);
+
+  // Quiz screen
+  document.querySelectorAll(".option-btn").forEach(btn => {
+    btn.addEventListener("click", () => selectAnswer(parseInt(btn.dataset.idx, 10)));
+  });
+  document.querySelectorAll(".jump-dot").forEach(btn => {
+    btn.addEventListener("click", () => goToQuestion(parseInt(btn.dataset.idx, 10)));
+  });
+  const prevBtn = document.getElementById("prev-btn");
+  if (prevBtn) prevBtn.addEventListener("click", goPrev);
+  const nextBtn = document.getElementById("next-btn");
+  if (nextBtn) nextBtn.addEventListener("click", goNext);
+  const submitBtn = document.getElementById("submit-btn");
+  if (submitBtn) submitBtn.addEventListener("click", submitQuiz);
+
+  // Result screen
+  const againBtn = document.getElementById("again-btn");
+  if (againBtn) againBtn.addEventListener("click", playAgain);
+
+  // Pin screen
+  const pinInput = document.getElementById("pin-input");
+  if (pinInput) {
+    pinInput.addEventListener("input", e => {
+      state.pinInput = e.target.value.replace(/\D/g, "");
+      e.target.value = state.pinInput;
+      document.getElementById("pin-submit-btn").disabled = !state.pinInput;
+    });
+    pinInput.addEventListener("keydown", e => { if (e.key === "Enter") submitPin(); });
+  }
+  const pinCancelBtn = document.getElementById("pin-cancel-btn");
+  if (pinCancelBtn) pinCancelBtn.addEventListener("click", () => { state.screen = state.returnScreen; renderApp(); });
+  const pinSubmitBtn = document.getElementById("pin-submit-btn");
+  if (pinSubmitBtn) pinSubmitBtn.addEventListener("click", submitPin);
+
+  // Leaderboard screen
+  const boardBackBtn = document.getElementById("board-back-btn");
+  if (boardBackBtn) boardBackBtn.addEventListener("click", () => { state.screen = "name"; renderApp(); });
+  const refreshBtn = document.getElementById("refresh-btn");
+  if (refreshBtn) refreshBtn.addEventListener("click", loadLeaderboard);
+}
+
+renderApp();
+</script>
+</body>
+  </html>
